@@ -3,7 +3,6 @@ package io.oracleus.client;
 
 import android.app.Activity;
 import android.os.Bundle;
-import android.os.SystemClock;
 import android.util.Log;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -12,37 +11,33 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebChromeClient;
 import android.view.WindowManager;
+import android.view.Gravity;
 import android.widget.FrameLayout;
-import android.widget.Toast;
+import android.widget.TextView;
 import android.graphics.Color;
 import android.net.Uri;
 
 import java.io.InputStream;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.ArrayList;
+import java.util.List;
 
 public class MainActivity extends Activity {
 
     private static final String TAG = "OracleusSwap";
-
     private static final String REPLACEMENT =
-        "swap/weapons/awp/awp.webp";
+            "swap/weapons/awp/awp.webp";
 
     private WebView webView;
-
-    private final AtomicBoolean successShown =
-        new AtomicBoolean(false);
-
-    private final AtomicLong lastErrorTime =
-        new AtomicLong(0);
+    private TextView diagnosticText;
+    private final List<String> matchedUrls = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
         getWindow().setFlags(
-            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
-            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
+                WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+                WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
         );
 
         FrameLayout root = new FrameLayout(this);
@@ -64,78 +59,100 @@ public class MainActivity extends Activity {
                     WebView view,
                     WebResourceRequest request) {
 
-                return interceptResource(
-                    request.getUrl().toString()
-                );
+                return interceptResource(request.getUrl());
             }
         });
 
         webView.setWebChromeClient(new WebChromeClient());
 
         root.addView(
-            webView,
-            new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-            )
+                webView,
+                new FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT
+                )
         );
+
+        diagnosticText = new TextView(this);
+        diagnosticText.setTextColor(Color.WHITE);
+        diagnosticText.setBackgroundColor(Color.rgb(25, 25, 25));
+        diagnosticText.setTextSize(11);
+        diagnosticText.setPadding(12, 10, 12, 10);
+        diagnosticText.setText("Oracleus diagnostics\nWaiting for AWP requests...");
+        diagnosticText.setGravity(Gravity.START);
+
+        FrameLayout.LayoutParams diagnosticParams =
+                new FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.WRAP_CONTENT,
+                        Gravity.BOTTOM
+                );
+
+        root.addView(diagnosticText, diagnosticParams);
 
         setContentView(root);
 
         webView.loadUrl("https://deadshot.io");
     }
 
-    private WebResourceResponse interceptResource(String url) {
+    private WebResourceResponse interceptResource(Uri uri) {
 
-        try {
-            // Developer's original AWP detection logic.
-            if (url.contains("/awp") && url.endsWith(".webp")) {
+        String url = uri.toString();
 
-                Log.i(TAG, "AWP REQUEST: " + url);
+        // Developer's original AWP detection rule.
+        if (url.contains("/awp") && url.endsWith(".webp")) {
 
-                InputStream input =
-                    getAssets().open(REPLACEMENT);
+            Log.i(TAG, "AWP REQUEST: " + url);
+            showDiagnostic(url);
 
-                if (successShown.compareAndSet(false, true)) {
-                    Log.i(TAG, "AWP REPLACEMENT LOADED");
-                    showStatus("Oracleus: AWP texture loaded");
-                }
+            try {
+                InputStream input = getAssets().open(REPLACEMENT);
+
+                Log.i(TAG, "REPLACEMENT ASSET OPENED: " + REPLACEMENT);
 
                 return new WebResourceResponse(
-                    "image/webp",
-                    null,
-                    input
+                        "image/webp",
+                        null,
+                        input
                 );
-            }
 
-        } catch (Exception e) {
-
-            Log.e(TAG, "AWP SWAP ERROR", e);
-
-            long now = SystemClock.elapsedRealtime();
-            long previous = lastErrorTime.get();
-
-            if (now - previous > 3000 &&
-                lastErrorTime.compareAndSet(previous, now)) {
-
-                showStatus(
-                    "AWP swap error: " + e.getMessage()
-                );
+            } catch (Exception e) {
+                Log.e(TAG, "ASSET ERROR", e);
+                showError(e.getMessage());
             }
         }
 
         return null;
     }
 
-    private void showStatus(String message) {
+    private void showDiagnostic(String url) {
         runOnUiThread(() -> {
-            if (!isFinishing() && !isDestroyed()) {
-                Toast.makeText(
-                    MainActivity.this,
-                    message,
-                    Toast.LENGTH_LONG
-                ).show();
+            matchedUrls.add(url);
+
+            while (matchedUrls.size() > 3) {
+                matchedUrls.remove(0);
             }
+
+            StringBuilder message = new StringBuilder();
+            message.append("ORACLEUS AWP REQUESTS\n");
+
+            for (int i = 0; i < matchedUrls.size(); i++) {
+                message.append("\n")
+                        .append(i + 1)
+                        .append(". ")
+                        .append(matchedUrls.get(i));
+                message.append("\n");
+            }
+
+            diagnosticText.setText(message.toString());
+        });
+    }
+
+    private void showError(String error) {
+        runOnUiThread(() -> {
+            diagnosticText.setText(
+                    "ORACLEUS SWAP ERROR\n" + error
+            );
         });
     }
 
@@ -154,7 +171,6 @@ public class MainActivity extends Activity {
             webView.destroy();
             webView = null;
         }
-
         super.onDestroy();
     }
 }
