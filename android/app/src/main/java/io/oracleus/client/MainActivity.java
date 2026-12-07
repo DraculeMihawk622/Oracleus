@@ -3,6 +3,7 @@ package io.oracleus.client;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.util.Log;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -12,15 +13,28 @@ import android.webkit.WebSettings;
 import android.webkit.WebChromeClient;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+import android.widget.Toast;
 import android.graphics.Color;
+import android.net.Uri;
 
 import java.io.InputStream;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class MainActivity extends Activity {
 
     private static final String TAG = "OracleusSwap";
 
+    private static final String REPLACEMENT =
+        "swap/weapons/awp/awp.webp";
+
     private WebView webView;
+
+    private final AtomicBoolean successShown =
+        new AtomicBoolean(false);
+
+    private final AtomicLong lastErrorTime =
+        new AtomicLong(0);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -50,9 +64,9 @@ public class MainActivity extends Activity {
                     WebView view,
                     WebResourceRequest request) {
 
-                String url = request.getUrl().toString();
-
-                return interceptResource(url);
+                return interceptResource(
+                    request.getUrl().toString()
+                );
             }
         });
 
@@ -74,25 +88,55 @@ public class MainActivity extends Activity {
     private WebResourceResponse interceptResource(String url) {
 
         try {
-            // AWP Texture Swap — developer's exact logic
+            // Developer's original AWP detection logic.
             if (url.contains("/awp") && url.endsWith(".webp")) {
 
                 Log.i(TAG, "AWP REQUEST: " + url);
 
+                InputStream input =
+                    getAssets().open(REPLACEMENT);
+
+                if (successShown.compareAndSet(false, true)) {
+                    Log.i(TAG, "AWP REPLACEMENT LOADED");
+                    showStatus("Oracleus: AWP texture loaded");
+                }
+
                 return new WebResourceResponse(
                     "image/webp",
                     null,
-                    getAssets().open(
-                        "swap/weapons/awp/awp.webp"
-                    )
+                    input
                 );
             }
 
         } catch (Exception e) {
-            Log.e(TAG, "Swap error: " + e.getMessage(), e);
+
+            Log.e(TAG, "AWP SWAP ERROR", e);
+
+            long now = SystemClock.elapsedRealtime();
+            long previous = lastErrorTime.get();
+
+            if (now - previous > 3000 &&
+                lastErrorTime.compareAndSet(previous, now)) {
+
+                showStatus(
+                    "AWP swap error: " + e.getMessage()
+                );
+            }
         }
 
         return null;
+    }
+
+    private void showStatus(String message) {
+        runOnUiThread(() -> {
+            if (!isFinishing() && !isDestroyed()) {
+                Toast.makeText(
+                    MainActivity.this,
+                    message,
+                    Toast.LENGTH_LONG
+                ).show();
+            }
+        });
     }
 
     @Override
