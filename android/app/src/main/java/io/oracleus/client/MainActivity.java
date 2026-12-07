@@ -3,6 +3,7 @@ package io.oracleus.client;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.util.Log;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.WebResourceRequest;
@@ -15,10 +16,16 @@ import android.graphics.Color;
 import android.net.Uri;
 
 import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.ByteArrayInputStream;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
+
+    private static final String TAG = "OracleusSwap";
+    private static final String REPLACEMENT =
+        "swap/weapons/awp/newawpcomp.webp";
 
     private WebView webView;
 
@@ -45,7 +52,6 @@ public class MainActivity extends Activity {
         settings.setSupportZoom(false);
 
         webView.setWebViewClient(new WebViewClient() {
-
             @Override
             public WebResourceResponse shouldInterceptRequest(
                     WebView view,
@@ -74,9 +80,7 @@ public class MainActivity extends Activity {
         String host = uri.getHost();
         String path = uri.getPath();
 
-        if (host == null || path == null) {
-            return null;
-        }
+        if (host == null || path == null) return null;
 
         if (!host.equals("deadshot.io") &&
             !host.endsWith(".deadshot.io")) {
@@ -87,29 +91,54 @@ public class MainActivity extends Activity {
             path.lastIndexOf('/') + 1
         ).toLowerCase(Locale.ROOT);
 
-        if (!filename.equals("newawpcomp.webp")) {
-            return null;
+        // Keep the original AWP detection rule.
+        if (filename.contains("awp") &&
+            filename.endsWith(".webp")) {
+
+            Log.i(TAG, "AWP DETECTED: " + filename);
+
+            try {
+                // Read the complete replacement image.
+                InputStream input = getAssets().open(REPLACEMENT);
+                ByteArrayOutputStream output =
+                    new ByteArrayOutputStream();
+
+                byte[] buffer = new byte[8192];
+                int count;
+
+                while ((count = input.read(buffer)) != -1) {
+                    output.write(buffer, 0, count);
+                }
+
+                input.close();
+
+                byte[] imageData = output.toByteArray();
+
+                if (imageData.length == 0) {
+                    Log.e(TAG, "Replacement image is empty");
+                    return null;
+                }
+
+                Log.i(TAG, "REPLACEMENT LOADED: "
+                    + imageData.length + " bytes");
+
+                return new WebResourceResponse(
+                    "image/webp",
+                    null,
+                    new ByteArrayInputStream(imageData)
+                );
+
+            } catch (IOException e) {
+                Log.e(TAG, "REPLACEMENT FILE ERROR", e);
+                return null;
+            }
         }
 
-        try {
-            InputStream stream = getAssets().open(
-                "swap/weapons/awp/newawpcomp.webp"
-            );
-
-            return new WebResourceResponse(
-                "image/webp",
-                null,
-                stream
-            );
-
-        } catch (IOException e) {
-            return null;
-        }
+        return null;
     }
 
     @Override
     public void onBackPressed() {
-
         if (webView != null && webView.canGoBack()) {
             webView.goBack();
         } else {
@@ -119,12 +148,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-
         if (webView != null) {
             webView.destroy();
             webView = null;
         }
-
         super.onDestroy();
     }
 }
