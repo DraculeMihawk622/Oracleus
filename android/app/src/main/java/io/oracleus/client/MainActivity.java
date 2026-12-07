@@ -19,6 +19,7 @@ import java.io.IOException;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
+
     private WebView webView;
 
     @Override
@@ -34,8 +35,8 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(Color.rgb(16, 17, 20));
 
         webView = new WebView(this);
-        WebSettings settings = webView.getSettings();
 
+        WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
@@ -44,9 +45,12 @@ public class MainActivity extends Activity {
         settings.setSupportZoom(false);
 
         webView.setWebViewClient(new WebViewClient() {
+
             @Override
             public WebResourceResponse shouldInterceptRequest(
-                    WebView view, WebResourceRequest request) {
+                    WebView view,
+                    WebResourceRequest request) {
+
                 return interceptResource(request.getUrl());
             }
         });
@@ -54,76 +58,57 @@ public class MainActivity extends Activity {
         webView.setWebChromeClient(new WebChromeClient());
         webView.loadUrl("https://deadshot.io");
 
-        root.addView(webView, new FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT,
-            FrameLayout.LayoutParams.MATCH_PARENT
-        ));
+        root.addView(
+            webView,
+            new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        );
 
         setContentView(root);
     }
 
     private WebResourceResponse interceptResource(Uri uri) {
+
         String host = uri.getHost();
         String path = uri.getPath();
 
-        if (host == null || path == null) return null;
+        if (host == null || path == null) {
+            return null;
+        }
 
         if (!host.equals("deadshot.io") &&
             !host.endsWith(".deadshot.io")) {
             return null;
         }
 
-        String lower = path.toLowerCase(Locale.ROOT);
+        String lowerPath = path.toLowerCase(Locale.ROOT);
 
-        if (!lower.startsWith("/weapons/")) return null;
-
-        String filename = path.substring(path.lastIndexOf('/') + 1);
-
-        if (!(filename.endsWith(".webp") ||
-              filename.endsWith(".png") ||
-              filename.endsWith(".jpg") ||
-              filename.endsWith(".jpeg"))) {
+        if (!lowerPath.contains("/weapons/")) {
             return null;
         }
 
-        try {
-            String localPath = findReplacement("swap", filename);
+        String filename = path.substring(
+            path.lastIndexOf('/') + 1
+        ).toLowerCase(Locale.ROOT);
 
-            if (localPath == null) return null;
+        if (filename.contains("awp") &&
+            filename.endsWith(".webp")) {
 
-            InputStream stream = getAssets().open(localPath);
+            try {
+                InputStream stream = getAssets().open(
+                    "swap/weapons/awp/newawpcomp.webp"
+                );
 
-            String mime = "image/webp";
+                return new WebResourceResponse(
+                    "image/webp",
+                    null,
+                    stream
+                );
 
-            if (filename.endsWith(".png")) mime = "image/png";
-            if (filename.endsWith(".jpg") ||
-                filename.endsWith(".jpeg")) {
-                mime = "image/jpeg";
-            }
-
-            return new WebResourceResponse(mime, null, stream);
-
-        } catch (Exception ignored) {
-            return null;
-        }
-    }
-
-    private String findReplacement(String folder, String filename)
-            throws IOException {
-
-        String[] items = getAssets().list(folder);
-
-        if (items == null) return null;
-
-        for (String item : items) {
-            String path = folder + "/" + item;
-            String[] children = getAssets().list(path);
-
-            if (children == null || children.length == 0) {
-                if (item.equals(filename)) return path;
-            } else {
-                String found = findReplacement(path, filename);
-                if (found != null) return found;
+            } catch (IOException e) {
+                return null;
             }
         }
 
@@ -132,6 +117,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+
         if (webView != null && webView.canGoBack()) {
             webView.goBack();
         } else {
@@ -141,10 +127,12 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+
         if (webView != null) {
             webView.destroy();
             webView = null;
         }
+
         super.onDestroy();
     }
 }
