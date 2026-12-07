@@ -83,36 +83,28 @@ public class MainActivity extends Activity {
             return null;
         }
 
-        String lowerPath = path.toLowerCase(Locale.ROOT);
-
-        if (!lowerPath.contains("/weapons/")) {
-            return null;
-        }
-
         String filename = path.substring(
             path.lastIndexOf('/') + 1
         ).toLowerCase(Locale.ROOT);
 
-        if (filename.contains("awp") &&
-            filename.endsWith(".webp")) {
-
-            try {
-                InputStream stream = getAssets().open(
-                    "swap/weapons/awp/newawpcomp.webp"
-                );
-
-                return new WebResourceResponse(
-                    "image/webp",
-                    null,
-                    stream
-                );
-
-            } catch (IOException e) {
-                return null;
-            }
+        if (!filename.equals("newawpcomp.webp")) {
+            return null;
         }
 
-        return null;
+        try {
+            InputStream stream = getAssets().open(
+                "swap/weapons/awp/newawpcomp.webp"
+            );
+
+            return new WebResourceResponse(
+                "image/webp",
+                null,
+                stream
+            );
+
+        } catch (IOException e) {
+            return null;
+        }
     }
 
     @Override
