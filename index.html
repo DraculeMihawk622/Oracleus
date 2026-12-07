@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101114">
+<title>Oracleus</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: #101114;
+  color: #f4f4f5;
+  font-family: Arial, sans-serif;
+  min-height: 100vh;
+  padding: 24px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 35px;
+}
+
+.logo {
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+button, select {
+  background: #202127;
+  color: white;
+  border: 1px solid #343640;
+  border-radius: 9px;
+  padding: 12px;
+  cursor: pointer;
+}
+
+h2 {
+  margin-bottom: 12px;
+}
+
+p {
+  color: #a1a1aa;
+  line-height: 1.6;
+}
+
+.panel {
+  background: #191a20;
+  border: 1px solid #292a32;
+  border-radius: 15px;
+  padding: 20px;
+  margin-bottom: 18px;
+}
+
+select {
+  width: 100%;
+  margin: 12px 0;
+}
+
+.primary {
+  background: #e5e5e5;
+  color: #111;
+  width: 100%;
+  font-weight: bold;
+}
+
+.status {
+  color: #f0c36a;
+  font-size: 13px;
+  margin-top: 12px;
+}
+
+footer {
+  text-align: center;
+  color: #71717a;
+  margin-top: 35px;
+  font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">ORACLEUS</div>
+  <button onclick="toggleTheme()">◐ Theme</button>
+</header>
+
+<section class="panel">
+  <h2>Welcome to Oracleus</h2>
+  <p>Your Deadshot.io mobile client.</p>
+  <p class="status">Client foundation initialized</p>
+</section>
+
+<section class="panel">
+  <h2>Resource Swapper</h2>
+  <p>Choose a weapon category to prepare your cosmetic settings.</p>
+
+  <select id="weapon">
+    <option value="ar">Assault Rifle</option>
+    <option value="smg">SMG</option>
+    <option value="awp">AWP</option>
+    <option value="shotgun">Shotgun</option>
+  </select>
+
+  <select id="skin">
+    <option value="default">Default</option>
+  </select>
+
+  <button class="primary" onclick="saveSkin()">Save Selection</button>
+
+  <p class="status" id="swapStatus">
+    Resource replacement: Not connected yet
+  </p>
+</section>
+
+<section class="panel">
+  <h2>Performance</h2>
+  <p>Performance monitoring will be added in a later version.</p>
+  <p class="status">Diagnostics: Not initialized</p>
+</section>
+
+<section class="panel">
+  <h2>Game</h2>
+  <p>Game integration is not connected yet.</p>
+</section>
+
+<footer>
+  ORACLEUS · VERSION 0.1
+</footer>
+
+<script>
+function toggleTheme() {
+  document.body.classList.toggle("light");
+
+  if (document.body.classList.contains("light")) {
+    document.body.style.background = "#f4f4f5";
+    document.body.style.color = "#18181b";
+  } else {
+    document.body.style.background = "#101114";
+    document.body.style.color = "#f4f4f5";
+  }
+}
+
+function saveSkin() {
+  const weapon = document.getElementById("weapon").value;
+  const skin = document.getElementById("skin").value;
+
+  const settings = JSON.parse(
+    localStorage.getItem("oracleus-settings") || "{}"
+  );
+
+  settings[weapon] = skin;
+
+  localStorage.setItem(
+    "oracleus-settings",
+    JSON.stringify(settings)
+  );
+
+  document.getElementById("swapStatus").textContent =
+    "Selection saved locally. Game resource replacement is not connected yet.";
+}
+</script>
+
+</body>
+</html>
