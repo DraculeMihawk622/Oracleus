@@ -15,7 +15,6 @@ import android.view.Gravity;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.graphics.Color;
-import android.net.Uri;
 
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -59,7 +58,39 @@ public class MainActivity extends Activity {
                     WebView view,
                     WebResourceRequest request) {
 
-                return interceptResource(request.getUrl());
+                String url = request.getUrl().toString();
+
+                // Keep the developer's original detection condition.
+                if (url.contains("/awp") && url.endsWith(".webp")) {
+
+                    Log.i(TAG, "AWP REQUEST: " + url);
+
+                    // Replace only the mobile image.
+                    if (!url.endsWith("/newawpcompmobile.webp")) {
+                        return null;
+                    }
+
+                    showDiagnostic(url);
+
+                    try {
+                        InputStream input =
+                                getAssets().open(REPLACEMENT);
+
+                        Log.i(TAG, "MOBILE AWP REPLACEMENT LOADED");
+
+                        return new WebResourceResponse(
+                                "image/webp",
+                                null,
+                                input
+                        );
+
+                    } catch (Exception e) {
+                        Log.e(TAG, "ASSET ERROR", e);
+                        showError(e.getMessage());
+                    }
+                }
+
+                return null;
             }
         });
 
@@ -78,51 +109,19 @@ public class MainActivity extends Activity {
         diagnosticText.setBackgroundColor(Color.rgb(25, 25, 25));
         diagnosticText.setTextSize(11);
         diagnosticText.setPadding(12, 10, 12, 10);
-        diagnosticText.setText("Oracleus diagnostics\nWaiting for AWP requests...");
-        diagnosticText.setGravity(Gravity.START);
+        diagnosticText.setText("Oracleus diagnostics\nWaiting for mobile AWP request...");
 
-        FrameLayout.LayoutParams diagnosticParams =
+        FrameLayout.LayoutParams params =
                 new FrameLayout.LayoutParams(
                         FrameLayout.LayoutParams.MATCH_PARENT,
                         FrameLayout.LayoutParams.WRAP_CONTENT,
                         Gravity.BOTTOM
                 );
 
-        root.addView(diagnosticText, diagnosticParams);
+        root.addView(diagnosticText, params);
 
         setContentView(root);
-
         webView.loadUrl("https://deadshot.io");
-    }
-
-    private WebResourceResponse interceptResource(Uri uri) {
-
-        String url = uri.toString();
-
-        // Developer's original AWP detection rule.
-        if (url.contains("/awp") && url.endsWith(".webp")) {
-
-            Log.i(TAG, "AWP REQUEST: " + url);
-            showDiagnostic(url);
-
-            try {
-                InputStream input = getAssets().open(REPLACEMENT);
-
-                Log.i(TAG, "REPLACEMENT ASSET OPENED: " + REPLACEMENT);
-
-                return new WebResourceResponse(
-                        "image/webp",
-                        null,
-                        input
-                );
-
-            } catch (Exception e) {
-                Log.e(TAG, "ASSET ERROR", e);
-                showError(e.getMessage());
-            }
-        }
-
-        return null;
     }
 
     private void showDiagnostic(String url) {
@@ -133,15 +132,11 @@ public class MainActivity extends Activity {
                 matchedUrls.remove(0);
             }
 
-            StringBuilder message = new StringBuilder();
-            message.append("ORACLEUS AWP REQUESTS\n");
+            StringBuilder message =
+                    new StringBuilder("MOBILE AWP REPLACEMENT\n");
 
-            for (int i = 0; i < matchedUrls.size(); i++) {
-                message.append("\n")
-                        .append(i + 1)
-                        .append(". ")
-                        .append(matchedUrls.get(i));
-                message.append("\n");
+            for (String item : matchedUrls) {
+                message.append("\n").append(item).append("\n");
             }
 
             diagnosticText.setText(message.toString());
@@ -149,11 +144,9 @@ public class MainActivity extends Activity {
     }
 
     private void showError(String error) {
-        runOnUiThread(() -> {
-            diagnosticText.setText(
-                    "ORACLEUS SWAP ERROR\n" + error
-            );
-        });
+        runOnUiThread(() ->
+                diagnosticText.setText("SWAP ERROR\n" + error)
+        );
     }
 
     @Override
