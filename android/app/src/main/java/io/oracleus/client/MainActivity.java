@@ -17,8 +17,6 @@ import android.widget.TextView;
 import android.graphics.Color;
 
 import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.List;
 
 public class MainActivity extends Activity {
 
@@ -28,7 +26,6 @@ public class MainActivity extends Activity {
 
     private WebView webView;
     private TextView diagnosticText;
-    private final List<String> matchedUrls = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -60,13 +57,13 @@ public class MainActivity extends Activity {
 
                 String url = request.getUrl().toString();
 
-                // Keep the developer's original detection condition.
+                // Developer's original AWP detection condition.
                 if (url.contains("/awp") && url.endsWith(".webp")) {
 
                     Log.i(TAG, "AWP REQUEST: " + url);
 
-                    // Replace only the mobile image.
-                    if (!url.endsWith("/newawpcompmobile.webp")) {
+                    // Replace only the small image.
+                    if (!url.endsWith("/newawpcompsmall.webp")) {
                         return null;
                     }
 
@@ -76,7 +73,7 @@ public class MainActivity extends Activity {
                         InputStream input =
                                 getAssets().open(REPLACEMENT);
 
-                        Log.i(TAG, "MOBILE AWP REPLACEMENT LOADED");
+                        Log.i(TAG, "SMALL AWP REPLACEMENT LOADED");
 
                         return new WebResourceResponse(
                                 "image/webp",
@@ -109,7 +106,9 @@ public class MainActivity extends Activity {
         diagnosticText.setBackgroundColor(Color.rgb(25, 25, 25));
         diagnosticText.setTextSize(11);
         diagnosticText.setPadding(12, 10, 12, 10);
-        diagnosticText.setText("Oracleus diagnostics\nWaiting for mobile AWP request...");
+        diagnosticText.setText(
+                "Oracleus diagnostics\nWaiting for small AWP request..."
+        );
 
         FrameLayout.LayoutParams params =
                 new FrameLayout.LayoutParams(
@@ -125,22 +124,11 @@ public class MainActivity extends Activity {
     }
 
     private void showDiagnostic(String url) {
-        runOnUiThread(() -> {
-            matchedUrls.add(url);
-
-            while (matchedUrls.size() > 3) {
-                matchedUrls.remove(0);
-            }
-
-            StringBuilder message =
-                    new StringBuilder("MOBILE AWP REPLACEMENT\n");
-
-            for (String item : matchedUrls) {
-                message.append("\n").append(item).append("\n");
-            }
-
-            diagnosticText.setText(message.toString());
-        });
+        runOnUiThread(() ->
+                diagnosticText.setText(
+                        "SMALL AWP REPLACEMENT\n\n" + url
+                )
+        );
     }
 
     private void showError(String error) {
